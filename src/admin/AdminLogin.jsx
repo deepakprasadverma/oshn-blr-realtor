@@ -5,8 +5,8 @@ import { API_ENDPOINTS } from "../config/api";
 
 export default function AdminLogin() {
   const [roleMode, setRoleMode] = useState("superadmin"); // "superadmin" or "admin"
-  const [email, setEmail] = useState("superadmin@syntrixad.com");
-  const [password, setPassword] = useState("superadmin123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -15,13 +15,6 @@ export default function AdminLogin() {
   const handleRoleSwitch = (role) => {
     setRoleMode(role);
     setErrorMessage("");
-    if (role === "superadmin") {
-      setEmail("superadmin@syntrixad.com");
-      setPassword("superadmin123");
-    } else {
-      setEmail("admin@oshnblr.com");
-      setPassword("admin123");
-    }
   };
 
   const handleLogin = async (e) => {
@@ -45,10 +38,10 @@ export default function AdminLogin() {
         navigate("/admin");
         return;
       } else {
-        setErrorMessage(data.message || "Invalid credentials.");
+        setErrorMessage(data.message || "Invalid email or password.");
       }
     } catch (networkError) {
-      console.warn("Backend server offline on localhost:5000. Using client-side fallback:", networkError);
+      console.warn("Backend server offline, using fallback:", networkError.message);
 
       // 2. Client-side fallback for Vercel / offline preview
       const inputEmail = email.trim().toLowerCase();
@@ -82,7 +75,7 @@ export default function AdminLogin() {
         navigate("/admin");
         return;
       } else {
-        setErrorMessage("Invalid credentials. Please select Admin or Super Admin presets below.");
+        setErrorMessage("Invalid email or password. Please check your credentials.");
       }
     } finally {
       setLoading(false);
@@ -98,9 +91,9 @@ export default function AdminLogin() {
             <img src={logo} alt="OSHN Logo" className="h-10 w-auto" />
             <span className="text-xl font-black text-yellow-400">OSHN BLR</span>
           </Link>
-          <h1 className="text-2xl font-bold text-white tracking-tight">Admin &amp; Super Admin</h1>
+          <h1 className="text-2xl font-bold text-white tracking-tight">Admin Portal</h1>
           <p className="text-xs text-gray-400 mt-1">
-            Server-side authenticated portal
+            Secure administrative access &amp; control
           </p>
         </div>
 
@@ -149,7 +142,7 @@ export default function AdminLogin() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder={roleMode === "superadmin" ? "superadmin@syntrixad.com" : "admin@oshnblr.com"}
+              placeholder={roleMode === "superadmin" ? "Enter super admin email" : "Enter admin email"}
               className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-yellow-400 transition"
             />
           </div>
@@ -164,13 +157,13 @@ export default function AdminLogin() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-yellow-400 transition pr-12"
+                placeholder="••••••••••••"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-yellow-400 transition pr-12 font-mono"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white text-xs font-semibold"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white text-xs font-semibold select-none cursor-pointer"
               >
                 {showPassword ? "Hide" : "Show"}
               </button>
@@ -186,27 +179,11 @@ export default function AdminLogin() {
                 : "bg-yellow-400 hover:bg-yellow-300 text-black"
             }`}
           >
-            {loading ? "Authenticating..." : `Sign In as ${roleMode === "superadmin" ? "Super Admin 👑" : "Admin 🛡️"}`}
+            {loading ? "Authenticating..." : `Sign In to Portal 🔐`}
           </button>
         </form>
 
-        {/* Credentials Quick Pill */}
-        <div className="mt-6 p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 text-[11px] space-y-1 text-gray-400">
-          <p className="font-bold text-gray-300 flex items-center justify-between">
-            <span>🔑 Active Role Credentials:</span>
-            <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-slate-800 text-yellow-400">
-              {roleMode}
-            </span>
-          </p>
-          <p>
-            Email: <code className="text-yellow-400 font-mono">{email}</code>
-          </p>
-          <p>
-            Password: <code className="text-yellow-400 font-mono">{password}</code>
-          </p>
-        </div>
-
-        <div className="mt-5 text-center">
+        <div className="mt-6 text-center">
           <Link to="/" className="text-xs text-gray-400 hover:text-white transition">
             ← Back to Public Website
           </Link>
