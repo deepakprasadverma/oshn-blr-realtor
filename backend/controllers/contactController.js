@@ -1,9 +1,9 @@
 const Contact = require("../models/Contact");
+const { sendLeadNotification } = require("../utils/emailService");
 
 // Save Contact Inquiry
 const createContact = async (req, res) => {
-  console.log("📩 Contact API Hit");
-  console.log(req.body);
+  console.log("📩 Contact API Hit:", req.body);
 
   try {
     const { name, email, phone, message, property } = req.body;
@@ -22,6 +22,13 @@ const createContact = async (req, res) => {
       message,
       property: property || "",
     });
+
+    // Send real-time email alert asynchronously without blocking response
+    sendLeadNotification({ name, email, phone, message, property }).catch(
+      (mailErr) => {
+        console.warn("Background email notification error:", mailErr.message);
+      }
+    );
 
     res.status(201).json({
       success: true,
