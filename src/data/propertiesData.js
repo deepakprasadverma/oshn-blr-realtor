@@ -1,4 +1,4 @@
-export const propertiesData = [
+const initialProperties = [
   {
     id: "prestige-lakeside",
     name: "Prestige Lakeside Habitat",
@@ -273,3 +273,85 @@ export const propertiesData = [
     amenities: ["Heated Swimming Pool", "Cafeteria", "Squash Courts", "Billiards", "Library", "Children play arena", "Landscape Courtyard"]
   }
 ];
+
+export const STORAGE_KEY = "oshn_custom_properties";
+
+// Export reactive live array that starts with initial properties
+export const propertiesData = [...initialProperties];
+
+// Hydrate from localStorage on client-side
+if (typeof window !== "undefined") {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        propertiesData.splice(0, propertiesData.length, ...parsed);
+      } else {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(initialProperties));
+      }
+    } else {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(initialProperties));
+    }
+  } catch (err) {
+    console.warn("Storage hydration error:", err);
+  }
+}
+
+export const getStoredProperties = () => {
+  if (typeof window === "undefined") return propertiesData;
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed;
+      }
+    }
+  } catch (e) {
+    console.warn("Error reading stored properties:", e);
+  }
+  return propertiesData;
+};
+
+export const saveStoredProperties = (newList) => {
+  if (typeof window !== "undefined") {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(newList));
+    } catch (e) {
+      console.warn("Error saving properties:", e);
+    }
+    // Update live array in place
+    propertiesData.splice(0, propertiesData.length, ...newList);
+    window.dispatchEvent(new Event("oshn_properties_updated"));
+  }
+};
+
+export const addCustomProperty = (newProp) => {
+  const current = getStoredProperties();
+  const updated = [newProp, ...current];
+  saveStoredProperties(updated);
+  return updated;
+};
+
+export const updateCustomProperty = (id, updatedFields) => {
+  const current = getStoredProperties();
+  const updated = current.map((p) => (p.id === id ? { ...p, ...updatedFields } : p));
+  saveStoredProperties(updated);
+  return updated;
+};
+
+export const deleteCustomProperty = (id) => {
+  const current = getStoredProperties();
+  const updated = current.filter((p) => p.id !== id);
+  saveStoredProperties(updated);
+  return updated;
+};
+
+export const resetPropertiesToDefault = () => {
+  if (typeof window !== "undefined") {
+    localStorage.removeItem(STORAGE_KEY);
+  }
+  saveStoredProperties(initialProperties);
+  return initialProperties;
+};

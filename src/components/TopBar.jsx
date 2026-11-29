@@ -50,6 +50,16 @@ export default function TopBar() {
             <span>📞</span>
             <span className="hidden xs:inline">+91 </span>9448567426
           </a>
+
+          {/* Admin Access Button */}
+          <Link
+            to="/admin"
+            className="text-yellow-400 hover:text-yellow-300 font-bold transition flex items-center gap-1 bg-yellow-400/10 hover:bg-yellow-400/20 px-2 py-0.5 rounded-full border border-yellow-400/30 text-[10px] sm:text-xs shrink-0"
+            title="Open Admin & Super Admin Dashboard"
+          >
+            <span>🛡️</span>
+            <span>Admin</span>
+          </Link>
         </div>
       </div>
     </aside>

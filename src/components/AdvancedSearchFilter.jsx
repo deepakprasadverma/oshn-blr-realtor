@@ -1,10 +1,18 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { propertiesData } from "../data/propertiesData";
 import { useCompare } from "../context/CompareContext";
 import WhatsAppIcon from "./WhatsAppIcon";
 
 export default function AdvancedSearchFilter() {
+  const [, setVersion] = useState(0);
+
+  useEffect(() => {
+    const handleUpdate = () => setVersion((v) => v + 1);
+    window.addEventListener("oshn_properties_updated", handleUpdate);
+    return () => window.removeEventListener("oshn_properties_updated", handleUpdate);
+  }, []);
+
   const [selectedType, setSelectedType] = useState("All");
   const [selectedZone, setSelectedZone] = useState("All");
   const [selectedBudget, setSelectedBudget] = useState("All");

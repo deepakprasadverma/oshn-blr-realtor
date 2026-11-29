@@ -1,7 +1,20 @@
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { propertiesData } from "../data/propertiesData";
 
 export default function Villas() {
-  const villas = [
+  const [, setVersion] = useState(0);
+
+  useEffect(() => {
+    const handleUpdate = () => setVersion((v) => v + 1);
+    window.addEventListener("oshn_properties_updated", handleUpdate);
+    return () => window.removeEventListener("oshn_properties_updated", handleUpdate);
+  }, []);
+
+  const dynamicVillas = propertiesData.filter(
+    (p) => p.type?.toLowerCase() === "villa"
+  );
+  const villas = dynamicVillas.length > 0 ? dynamicVillas : [
     {
       name: "Prestige Golfshire",
       location: "Nandi Hills, Bangalore",

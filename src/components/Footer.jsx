@@ -87,6 +87,11 @@ export default function Footer() {
               Syntrixad
             </span>
           </p>
+          <div className="pt-2 text-[11px] text-gray-500">
+            <Link to="/admin" className="text-gray-500 hover:text-yellow-400 transition">
+              🔒 Admin &amp; Super Admin Portal
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

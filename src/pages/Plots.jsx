@@ -1,7 +1,24 @@
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { propertiesData } from "../data/propertiesData";
 
 export default function Plots() {
-  const plots = [
+  const [, setVersion] = useState(0);
+
+  useEffect(() => {
+    const handleUpdate = () => setVersion((v) => v + 1);
+    window.addEventListener("oshn_properties_updated", handleUpdate);
+    return () => window.removeEventListener("oshn_properties_updated", handleUpdate);
+  }, []);
+
+  const dynamicPlots = propertiesData
+    .filter((p) => p.type?.toLowerCase() === "plot")
+    .map((p) => ({
+      ...p,
+      dimension: p.dimension || p.sqft || "1200 - 2400 Sq.ft",
+      approval: p.approval || (p.rera ? `RERA: ${p.rera.slice(0, 16)}...` : "BDA & RERA Approved"),
+    }));
+  const plots = dynamicPlots.length > 0 ? dynamicPlots : [
     {
       name: "Prestige Great Acres",
       location: "The Prestige City, Sarjapur Road, Bangalore",

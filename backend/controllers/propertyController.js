@@ -3,22 +3,33 @@ const Property = require("../models/Property");
 // Add Property
 const addProperty = async (req, res) => {
   try {
-    const { title, type, price, location, description, image } = req.body;
+    const data = req.body;
+    const title = data.title || data.name;
+    const type = data.type || "Apartment";
+    let price = data.priceNum || data.price;
+    if (typeof price === "string") {
+      price = parseInt(price.replace(/[^0-9]/g, "")) || 5000000;
+    }
+    const location = data.location || data.locality || "Bangalore";
+    const description = data.description || (data.highlights ? data.highlights.join(", ") : `${type} in ${location}`);
 
-    if (!title || !type || !price || !location || !description) {
+    if (!title) {
       return res.status(400).json({
         success: false,
-        message: "Please fill all required fields",
+        message: "Property title or name is required",
       });
     }
 
     const property = await Property.create({
+      ...data,
       title,
+      name: data.name || title,
       type,
-      price,
+      price: price || 5000000,
+      priceDisplay: data.priceDisplay || data.price || "₹50 Lakhs Onwards",
       location,
       description,
-      image,
+      image: data.image || "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=1000",
     });
 
     res.status(201).json({
@@ -56,7 +67,65 @@ const getProperties = async (req, res) => {
   }
 };
 
+// Update Property (Price, details)
+const updateProperty = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const property = await Property.findByIdAndUpdate(id, req.body, {
+      new: true,
+      runValidators: true,
+    });
+
+    if (!property) {
+      return res.status(404).json({
+        success: false,
+        message: "Property not found",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Property updated successfully",
+      property,
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      success: false,
+      message: "Server Error",
+    });
+  }
+};
+
+// Delete Property
+const deleteProperty = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const property = await Property.findByIdAndDelete(id);
+
+    if (!property) {
+      return res.status(404).json({
+        success: false,
+        message: "Property not found",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Property deleted successfully",
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      success: false,
+      message: "Server Error",
+    });
+  }
+};
+
 module.exports = {
   addProperty,
   getProperties,
+  updateProperty,
+  deleteProperty,
 };

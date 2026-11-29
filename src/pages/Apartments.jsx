@@ -1,7 +1,20 @@
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { propertiesData } from "../data/propertiesData";
 
 export default function Apartments() {
-  const apartments = [
+  const [, setVersion] = useState(0);
+
+  useEffect(() => {
+    const handleUpdate = () => setVersion((v) => v + 1);
+    window.addEventListener("oshn_properties_updated", handleUpdate);
+    return () => window.removeEventListener("oshn_properties_updated", handleUpdate);
+  }, []);
+
+  const dynamicApartments = propertiesData.filter(
+    (p) => p.type?.toLowerCase() === "apartment"
+  );
+  const apartments = dynamicApartments.length > 0 ? dynamicApartments : [
     {
       name: "Prestige Lakeside Habitat",
       location: "Whitefield, Bangalore",
