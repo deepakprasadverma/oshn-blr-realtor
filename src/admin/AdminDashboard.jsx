@@ -89,10 +89,27 @@ export default function AdminDashboard() {
     navigate("/admin/login");
   };
 
-  // Hydrate properties from client storage / data module
-  const loadProperties = () => {
+  // Hydrate properties from client storage and sync from MongoDB
+  const loadProperties = async () => {
     const list = getStoredProperties();
     setProperties([...list]);
+
+    try {
+      const res = await fetch(API_ENDPOINTS.PROPERTIES);
+      const data = await res.json();
+      if (data.success && Array.isArray(data.properties) && data.properties.length > 0) {
+        const serverProps = data.properties.map((p) => ({
+          ...p,
+          id: p.id || p._id,
+          price: p.priceDisplay || p.price,
+          priceNum: typeof p.price === "number" ? p.price : (p.priceNum || 5000000),
+        }));
+        saveStoredProperties(serverProps);
+        setProperties([...serverProps]);
+      }
+    } catch (err) {
+      console.log("Using cached/local properties:", err.message);
+    }
   };
 
   useEffect(() => {
@@ -359,6 +376,39 @@ export default function AdminDashboard() {
     const resetList = resetPropertiesToDefault();
     setProperties([...resetList]);
     showNotification("Inventory successfully restored to initial default catalogue!");
+  };
+
+  const [syncing, setSyncing] = useState(false);
+
+  // Super Admin: Sync all properties to MongoDB Atlas
+  const handleSyncToMongoDB = async () => {
+    if (!isSuperAdmin) {
+      alert("Super Admin privilege required.");
+      return;
+    }
+
+    setSyncing(true);
+    try {
+      const currentList = getStoredProperties();
+      const res = await fetch(`${API_ENDPOINTS.PROPERTIES}/seed?force=true`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ properties: currentList }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        showNotification(`☁️ Successfully synced ${data.count} properties to MongoDB Atlas!`);
+      } else {
+        alert("Failed to sync: " + (data.message || "Unknown error"));
+      }
+    } catch (err) {
+      alert("Error syncing to MongoDB: " + err.message);
+    } finally {
+      setSyncing(false);
+    }
   };
 
   // -------------------------------------------------------------
@@ -966,7 +1016,14 @@ export default function AdminDashboard() {
                   <p className="text-2xl font-black text-emerald-400 mt-1">
                     {systemStats?.dbStatus || "Live Sync"}
                   </p>
-                  <div className="mt-3 text-[11px] text-gray-400">
+                  <button
+                    onClick={handleSyncToMongoDB}
+                    disabled={syncing}
+                    className="mt-3 w-full bg-yellow-400 hover:bg-yellow-300 text-black py-1.5 rounded-xl text-xs font-black transition shadow cursor-pointer active:scale-95 disabled:opacity-50"
+                  >
+                    {syncing ? "⏳ Syncing..." : "☁️ Sync to Cloud DB"}
+                  </button>
+                  <div className="mt-2 text-[10px] text-gray-500">
                     RAM: <span className="text-white">{systemStats?.memoryUsageMb || 48} MB</span> | Uptime:{" "}
                     <span className="text-white">{systemStats?.serverUptime || "Active"}</span>
                   </div>

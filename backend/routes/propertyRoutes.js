@@ -6,10 +6,14 @@ const {
   getProperties,
   updateProperty,
   deleteProperty,
+  seedProperties,
 } = require("../controllers/propertyController");
 
 // Add Property
 router.post("/", addProperty);
+
+// Seed / Bulk Sync Properties to MongoDB
+router.post("/seed", seedProperties);
 
 // Get All Properties
 router.get("/", getProperties);
