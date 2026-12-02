@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { API_ENDPOINTS } from "../config/api";
 
 export default function SiteVisitModal({ isOpen, onClose }) {
   const [name, setName] = useState("");
@@ -6,11 +7,14 @@ export default function SiteVisitModal({ isOpen, onClose }) {
   const [email, setEmail] = useState("");
   const [property, setProperty] = useState("");
   const [date, setDate] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [status, setStatus] = useState({ type: "", text: "" });
 
-  // Lock body scroll when modal is open
+  // Lock body scroll when modal is open & reset status when reopened
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = "hidden";
+      setStatus({ type: "", text: "" });
     } else {
       document.body.style.overflow = "unset";
     }
@@ -21,27 +25,70 @@ export default function SiteVisitModal({ isOpen, onClose }) {
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     if (e) e.preventDefault();
 
     if (!name.trim() || !phone.trim()) {
-      alert("Please provide your name and phone number.");
+      setStatus({
+        type: "error",
+        text: "Please provide your name and phone number.",
+      });
       return;
     }
 
-    const message = `Hello OSHN BLRREALTOR, I would like to book a site visit.
+    setLoading(true);
+    setStatus({ type: "", text: "" });
 
-Name: ${name}
-Phone: ${phone}
-Email: ${email || "N/A"}
-Property: ${property || "General Inquiry"}
-Preferred Date: ${date || "Earliest available"}`;
+    const payload = {
+      name: name.trim(),
+      phone: phone.trim(),
+      email: email.trim() || "not-provided@sitevisit.oshnblr.com",
+      property: property.trim() || "Site Visit Request",
+      message: `Site Visit Booking Request | Property: ${
+        property.trim() || "General Inquiry"
+      } | Preferred Date: ${date || "Earliest available"}`,
+    };
 
-    window.open(
-      `https://wa.me/919448567426?text=${encodeURIComponent(message)}`,
-      "_blank"
-    );
-    onClose();
+    try {
+      const response = await fetch(API_ENDPOINTS.CONTACT, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await response.json();
+
+      if (response.ok && data.success) {
+        setStatus({
+          type: "success",
+          text: "✅ Free Site Visit Booked Successfully! Our team will contact you shortly.",
+        });
+        setName("");
+        setPhone("");
+        setEmail("");
+        setProperty("");
+        setDate("");
+
+        setTimeout(() => {
+          onClose();
+        }, 1800);
+      } else {
+        setStatus({
+          type: "error",
+          text: data.message || "Failed to book site visit. Please try again.",
+        });
+      }
+    } catch (error) {
+      console.error("Site visit booking error:", error);
+      setStatus({
+        type: "error",
+        text: "Unable to reach server right now. Please try again in a moment.",
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -71,6 +118,18 @@ Preferred Date: ${date || "Earliest available"}`;
           </button>
         </div>
 
+        {status.text && (
+          <div
+            className={`p-3.5 rounded-xl mb-4 text-xs sm:text-sm text-center font-medium ${
+              status.type === "success"
+                ? "bg-emerald-500/10 border border-emerald-500/30 text-emerald-400"
+                : "bg-rose-500/10 border border-rose-500/30 text-rose-400"
+            }`}
+          >
+            {status.text}
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-4">
           <div>
             <label className="block text-xs font-medium text-gray-300 mb-1">
@@ -82,7 +141,8 @@ Preferred Date: ${date || "Earliest available"}`;
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
-              className="w-full p-3 sm:p-3.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm sm:text-base outline-none focus:border-yellow-400 transition"
+              disabled={loading}
+              className="w-full p-3 sm:p-3.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm sm:text-base outline-none focus:border-yellow-400 transition disabled:opacity-60"
             />
           </div>
 
@@ -96,7 +156,8 @@ Preferred Date: ${date || "Earliest available"}`;
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               required
-              className="w-full p-3 sm:p-3.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm sm:text-base outline-none focus:border-yellow-400 transition"
+              disabled={loading}
+              className="w-full p-3 sm:p-3.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm sm:text-base outline-none focus:border-yellow-400 transition disabled:opacity-60"
             />
           </div>
 
@@ -109,7 +170,8 @@ Preferred Date: ${date || "Earliest available"}`;
               placeholder="e.g. rahul@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full p-3 sm:p-3.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm sm:text-base outline-none focus:border-yellow-400 transition"
+              disabled={loading}
+              className="w-full p-3 sm:p-3.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm sm:text-base outline-none focus:border-yellow-400 transition disabled:opacity-60"
             />
           </div>
 
@@ -122,7 +184,8 @@ Preferred Date: ${date || "Earliest available"}`;
               placeholder="e.g. Prestige Lakeside Habitat"
               value={property}
               onChange={(e) => setProperty(e.target.value)}
-              className="w-full p-3 sm:p-3.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm sm:text-base outline-none focus:border-yellow-400 transition"
+              disabled={loading}
+              className="w-full p-3 sm:p-3.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm sm:text-base outline-none focus:border-yellow-400 transition disabled:opacity-60"
             />
           </div>
 
@@ -134,21 +197,24 @@ Preferred Date: ${date || "Earliest available"}`;
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full p-3 sm:p-3.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm sm:text-base outline-none focus:border-yellow-400 transition"
+              disabled={loading}
+              className="w-full p-3 sm:p-3.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm sm:text-base outline-none focus:border-yellow-400 transition disabled:opacity-60"
             />
           </div>
 
           <button
             type="submit"
-            className="w-full bg-yellow-400 hover:bg-yellow-300 text-black py-3.5 rounded-xl font-bold text-sm sm:text-base transition transform active:scale-95 shadow-lg mt-2"
+            disabled={loading}
+            className="w-full bg-yellow-400 hover:bg-yellow-300 text-black py-3.5 rounded-xl font-bold text-sm sm:text-base transition transform active:scale-95 shadow-lg mt-2 disabled:opacity-60 cursor-pointer"
           >
-            Confirm & Send on WhatsApp
+            {loading ? "Booking Site Visit..." : "Book Free Site Visit"}
           </button>
 
           <button
             type="button"
             onClick={onClose}
-            className="w-full border border-slate-700 hover:bg-slate-800 py-3 rounded-xl text-gray-300 text-sm transition"
+            disabled={loading}
+            className="w-full border border-slate-700 hover:bg-slate-800 py-3 rounded-xl text-gray-300 text-sm transition disabled:opacity-60"
           >
             Cancel
           </button>
